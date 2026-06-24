@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自律管理工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding-bottom: 80px;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 15px; }
+        header { text-align: center; padding: 20px 0; }
+        header h1 { font-size: 1.5em; margin-bottom: 8px; }
+        .countdown {
+            background: rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            border-radius: 12px;
+            display: inline-block;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+        .countdown span { font-weight: bold; color: #ffd700; }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .tab {
+            padding: 10px 16px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+        .tab:hover { background: rgba(255,255,255,0.2); }
+        .tab.active { background: #4a90d9; }
+        .card {
+            background: rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        .card h2 { margin-bottom: 15px; font-size: 1.1em; }
+        .card h3 { margin: 15px 0 10px; font-size: 1em; color: #aaa; }
+
+        /* 打卡 */
+        .checkin-date { text-align: center; font-size: 1em; margin-bottom: 15px; color: #aaa; }
+        .habit-list { display: grid; gap: 12px; }
+        .habit-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+        }
+        .habit-info { flex: 1; }
+        .habit-name { font-size: 1em; font-weight: 600; margin-bottom: 3px; }
+        .habit-desc { font-size: 0.85em; color: #aaa; }
+        .habit-streak { text-align: center; padding: 0 15px; }
+        .streak-num { font-size: 1.5em; font-weight: bold; color: #ffd700; }
+        .streak-label { font-size: 0.75em; color: #aaa; }
+        .habit-check {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            border: 3px solid #4a90d9;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            transition: all 0.3s;
+        }
+        .habit-check.checked { background: #4a90d9; color: #fff; }
+
+        /* 详情展开 */
+        .detail-section { margin-top: 15px; }
+        .detail-toggle {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border: none;
+            border-radius: 8px;
+            color: #4a90d9;
+            cursor: pointer;
+            font-size: 0.9em;
+            text-align: center;
+        }
+        .detail-content {
+            display: none;
+            padding: 15px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .detail-content.show { display: block; }
+
+        /* 任务列表 */
+        .task-list { display: grid; gap: 8px; }
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
+        .task-check {
+            width: 22px; height: 22px;
+            border-radius: 6px;
+            border: 2px solid #4a90d9;
+            background: transparent;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .task-check.checked { background: #4a90d9; }
+        .task-text { flex: 1; font-size: 0.9em; }
+        .task-text.done { text-decoration: line-through; color: #aaa; }
+        .task-time { font-size: 0.8em; color: #4a90d9; }
+
+        /* 统计 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.8em; font-weight: bold; color: #4a90d9; }
+        .stat-label { font-size: 0.85em; color: #aaa; margin-top: 3px; }
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        .calendar-day {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75em;
+        }
+        .calendar-day.today { border: 2px solid #ffd700; }
+        .calendar-day.complete { background: #4a90d9; }
+        .calendar-day.partial { background: #f39c12; }
+        .calendar-day.empty { background: transparent; }
+
+        /* 日记 */
+        .diary-input {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 0.95em;
+            resize: vertical;
+            margin-bottom: 10px;
+        }
+        .diary-input::placeholder { color: #aaa; }
+        .diary-list { max-height: 300px; overflow-y: auto; }
+        .diary-item {
+            padding: 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        .diary-date { font-size: 0.85em; color: #4a90d9; margin-bottom: 6px; }
+        .diary-content { line-height: 1.5; font-size: 0.9em; }
+
+        /* 学习计划 */
+        .plan-tabs { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+        .plan-tab {
+            padding: 8px 14px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+        .plan-tab.active { background: #4a90d9; }
+        .skill-section { margin-bottom: 20px; }
+        .skill-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .skill-title { font-weight: 600; }
+        .skill-time { font-size: 0.85em; color: #aaa; }
+        .tip-box {
+            background: rgba(74, 144, 217, 0.2);
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+        .tip-box strong { color: #4a90d9; }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.3s;
+        }
+        .btn-primary { background: #4a90d9; color: #fff; }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: #fff; }
+        .hidden { display: none; }
+        .progress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4a90d9, #67b26f);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 自律管理</h1>
+            <div class="countdown">雅思考试倒计时 <span id="exam-countdown">--</span> 天</div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="checkin">打卡</button>
+            <button class="tab" data-tab="stats">统计</button>
+            <button class="tab" data-tab="diary">日记</button>
+            <button class="tab" data-tab="ielts">雅思</button>
+            <button class="tab" data-tab="exercise">运动</button>
+        </div>
+
+        <!-- 每日打卡 -->
+        <div class="card" id="checkin-card">
+            <div class="checkin-date" id="today-date"></div>
+            <div class="habit-list" id="habit-list"></div>
+        </div>
+
+        <!-- 统计 -->
+        <div class="card hidden" id="stats-card">
+            <h2>📊 数据统计</h2>
+            <div class="stats-grid" id="stats-grid"></div>
+            <h3>本月打卡</h3>
+            <div class="calendar" id="calendar"></div>
+        </div>
+
+        <!-- 日记 -->
+        <div class="card hidden" id="diary-card">
+            <h2>📝 今日日记</h2>
+            <textarea class="diary-input" id="diary-input" placeholder="记录今天的感悟、收获、反思..."></textarea>
+            <button class="btn btn-primary" id="save-diary-btn">保存</button>
+            <h3>历史日记</h3>
+            <div class="diary-list" id="diary-list"></div>
+        </div>
+
+        <!-- 雅思学习 -->
+        <div class="card hidden" id="ielts-card">
+            <h2>📚 雅思学习（目标7.0-7.5）</h2>
+            <div class="plan-tabs" id="ielts-tabs">
+                <button class="plan-tab active" data-skill="today">今日任务</button>
+                <button class="plan-tab" data-skill="listening">听力</button>
+                <button class="plan-tab" data-skill="reading">阅读</button>
+                <button class="plan-tab" data-skill="writing">写作</button>
+                <button class="plan-tab" data-skill="speaking">口语</button>
+                <button class="plan-tab" data-skill="vocab">词汇</button>
+            </div>
+            <div id="ielts-content"></div>
+        </div>
+
+        <!-- 运动计划 -->
+        <div class="card hidden" id="exercise-card">
+            <h2>🏃 运动计划（每日30分钟）</h2>
+            <div class="plan-tabs" id="exercise-tabs">
+                <button class="plan-tab active" data-day="today">今日</button>
+                <button class="plan-tab" data-day="mon">周一</button>
+                <button class="plan-tab" data-day="wed">周三</button>
+                <button class="plan-tab" data-day="fri">周五</button>
+                <button class="plan-tab" data-day="tue-thu">周二四</button>
+                <button class="plan-tab" data-day="weekend">周末</button>
+            </div>
+            <div id="exercise-content"></div>
+        </div>
+    </div>
+
+    <script>
+    // ========== 配置 ==========
+    const EXAM_DATE = new Date('2026-11-15');
+    const TODAY = new Date();
+
+    // 基础习惯
+    const HABITS = [
+        { id: 'sleep', name: '早睡早起', desc: '23:00前上床，不带手机', icon: '🌙' },
+        { id: 'exercise', name: '每日运动', desc: '30分钟有氧+力量', icon: '🏃' },
+        { id: 'ielts', name: '雅思学习', desc: '听说读写专项训练', icon: '📖' }
+    ];
+
+    // 雅思学习内容（目标7.0-7.5，六级基础）
+    const IELTS_CONTENT = {
+        today: {
+            title: '今日学习任务',
+            tasks: getTodayIeltsTasks
+        },
+        listening: {
+            title: '听力训练（目标7.0+）',
+            intro: '六级基础可直接上手雅思听力，重点突破Section 3-4',
+            sections: [
+                {
+                    name: 'Section 1（基础填空）',
+                    time: '10分钟',
+                    tips: '数字、姓名、地址拼写，注意单复数',
+                    tasks: ['剑桥真题1套', '重点：听清数字和拼写']
+                },
+                {
+                    name: 'Section 2（独白信息）',
+                    time: '15分钟',
+                    tips: '地图题、配对题，注意转折词',
+                    tasks: ['剑桥真题1套', '练习地图题标注技巧']
+                },
+                {
+                    name: 'Section 3（学术对话）⭐重点',
+                    time: '20分钟',
+                    tips: '多选题、配对题，注意同义替换',
+                    tasks: ['剑桥真题1套', '精听：逐句听写关键句', '总结同义替换词']
+                },
+                {
+                    name: 'Section 4（学术讲座）⭐难点',
+                    time: '25分钟',
+                    tips: '长难句填空，注意信号词',
+                    tasks: ['剑桥真题1套', '预判词性和内容', '精听笔记训练']
+                }
+            ],
+            daily: [
+                '精听30分钟：选一段Section 3/4，逐句听写',
+                '做题40分钟：完整1套听力真题',
+                '复盘20分钟：分析错题原因，积累同义替换'
+            ],
+            tips: '7.0分需要答对30/40题，重点突破Section 3-4'
+        },
+        reading: {
+            title: '阅读训练（目标7.0+）',
+            intro: '六级基础词汇量约6000，需扩展到8000+',
+            sections: [
+                {
+                    name: '题型技巧',
+                    time: '按题型练习',
+                    types: [
+                        { name: '填空题', tips: '定位→预判词性→找同义替换', difficulty: '⭐' },
+                        { name: '判断题', tips: 'True/False/Not Given区分，注意程度词', difficulty: '⭐⭐' },
+                        { name: '配对题', tips: '人名配观点、段落配信息，先做定位', difficulty: '⭐⭐⭐' },
+                        { name: '选择题', tips: '排除法，注意同义替换', difficulty: '⭐⭐' },
+                        { name: '标题题', tips: '找段落主旨句', difficulty: '⭐⭐' }
+                    ]
+                },
+                {
+                    name: '时间分配',
+                    time: '共60分钟',
+                    tips: 'Passage 1: 15分钟 | Passage 2: 20分钟 | Passage 3: 25分钟'
+                }
+            ],
+            daily: [
+                '做题60分钟：完整1套阅读真题，严格计时',
+                '精读30分钟：分析错题段落，积累词汇',
+                '技巧练习：针对薄弱题型专项训练'
+            ],
+            tips: '7.0分需要答对30/40题，重点提升速度和准确率'
+        },
+        writing: {
+            title: '写作训练（目标6.5-7.0）',
+            intro: '写作是中国学生难点，需要大量练习和批改',
+            sections: [
+                {
+                    name: 'Task 1 小作文（150词）',
+                    time: '20分钟',
+                    types: ['线图', '柱图', '饼图', '表格', '地图', '流程图'],
+                    structure: [
+                        '开头段：改写题目（1句）',
+                        '总趋势：概括主要特征（1-2句）',
+                        '细节段1：数据对比（3-4句）',
+                        '细节段2：数据对比（3-4句）'
+                    ],
+                    tips: '多用数据对比词汇，避免主观评价'
+                },
+                {
+                    name: 'Task 2 大作文（250词）⭐重点',
+                    time: '40分钟',
+                    types: ['观点类', '讨论类', '优缺点', '报告类', '混合类'],
+                    structure: [
+                        '开头段：背景+观点（2-3句）',
+                        '主体段1：论点+论据（5-6句）',
+                        '主体段2：论点+论据（5-6句）',
+                        '结尾段：总结观点（2-3句）'
+                    ],
+                    tips: '论点要明确，论据要具体，多用连接词'
+                }
+            ],
+            daily: [
+                '小作文1篇（20分钟）+ 自查语法',
+                '大作文1篇（40分钟）+ 批改',
+                '积累写作素材和句型（15分钟）'
+            ],
+            tips: '每周至少找老师或工具批改2篇作文',
+            resources: ['雅思哥范文', 'Simon范文', 'E2Language']
+        },
+        speaking: {
+            title: '口语训练（目标6.5-7.0）',
+            intro: '口语需要持续练习，建议每天30分钟',
+            sections: [
+                {
+                    name: 'Part 1（4-5分钟）',
+                    time: '每天10分钟',
+                    topics: ['工作/学习', '家乡', '爱好', '日常习惯', '天气', '交通'],
+                    tips: '回答3-4句，不要只答Yes/No，适当扩展',
+                    example: 'Q: Do you like reading?\nA: Yes, I\'m quite a book lover. I usually read for about an hour before bed, mostly fiction and biographies. It helps me relax after a long day.'
+                },
+                {
+                    name: 'Part 2（3-4分钟）⭐重点',
+                    time: '每天15分钟',
+                    topics: ['人物', '地点', '物品', '事件', '活动'],
+                    tips: '1分钟准备，2分钟陈述，用满所有提示点',
+                    structure: ['开头引入', '描述细节', '个人感受', '总结意义']
+                },
+                {
+                    name: 'Part 3（4-5分钟）⭐难点',
+                    time: '每天5分钟',
+                    topics: ['社会话题', '抽象讨论', '对比分析'],
+                    tips: '回答要有深度，使用对比、举例、假设',
+                    skills: ['扩展回答（5-6句）', '使用连接词', '表达观点', '举例论证']
+                }
+            ],
+            daily: [
+                'Part 1：过2个话题，录音自查',
+                'Part 2：准备1个话题，计时练习',
+                'Part 3：选择1个话题深入讨论'
+            ],
+            tips: '每周找语伴或老师模考1次',
+            resources: ['雅思哥题库', 'IELTS Liz', 'BBC Learning English']
+        },
+        vocab: {
+            title: '词汇积累（目标8000+）',
+            intro: '六级约6000词，需扩展2000+雅思核心词',
+            sections: [
+                {
+                    name: '核心词汇',
+                    list: [
+                        '学术词汇（AWL 570词）',
+                        '同义替换词组（500组）',
+                        '话题词汇（教育、科技、环境等）',
+                        '写作高分词汇'
+                    ]
+                },
+                {
+                    name: '学习方法',
+                    tips: [
+                        '每天新词50个 + 复习100个',
+                        '按话题分类记忆',
+                        '结合例句和搭配',
+                        '重点突破同义替换'
+                    ]
+                }
+            ],
+            daily: [
+                '新词学习：50个核心词（20分钟）',
+                '复习旧词：100个（10分钟）',
+                '阅读积累：从真题中摘录生词（10分钟）'
+            ],
+            resources: ['雅思词汇真经', 'Magoosh词汇', 'Quizlet']
+        }
+    };
+
+    // 获取今日雅思任务
+    function getTodayIeltsTasks() {
+        const day = TODAY.getDay(); // 0=周日
+        const plans = {
+            1: { // 周一
+                name: '周一：听力专项',
+                tasks: [
+                    { text: '剑桥听力真题1套（40分钟）', time: '40min' },
+                    { text: 'Section 3/4 精听训练', time: '30min' },
+                    { text: '听力同义替换积累', time: '15min' },
+                    { text: '词汇复习100个', time: '15min' }
+                ]
+            },
+            2: { // 周二
+                name: '周二：阅读专项',
+                tasks: [
+                    { text: '剑桥阅读真题1套（60分钟）', time: '60min' },
+                    { text: '错题精读分析', time: '30min' },
+                    { text: '薄弱题型专项练习', time: '20min' },
+                    { text: '阅读词汇积累', time: '10min' }
+                ]
+            },
+            3: { // 周三
+                name: '周三：写作专项',
+                tasks: [
+                    { text: '小作文1篇（线图/柱图）', time: '20min' },
+                    { text: '大作文1篇（观点类）', time: '40min' },
+                    { text: '作文自查+批改', time: '20min' },
+                    { text: '写作句型积累', time: '15min' }
+                ]
+            },
+            4: { // 周四
+                name: '周四：口语专项',
+                tasks: [
+                    { text: 'Part 1 话题练习（2个）', time: '10min' },
+                    { text: 'Part 2 话题准备+录音', time: '20min' },
+                    { text: 'Part 3 深入讨论', time: '15min' },
+                    { text: '口语录音回听纠错', time: '10min' }
+                ]
+            },
+            5: { // 周五
+                name: '周五：综合练习',
+                tasks: [
+                    { text: '听力半套（Section 1-2）', time: '20min' },
+                    { text: '阅读1篇精读', time: '20min' },
+                    { text: '小作文1篇', time: '20min' },
+                    { text: '口语Part 2 1个话题', time: '15min' }
+                ]
+            },
+            6: { // 周六
+                name: '周六：模拟考试',
+                tasks: [
+                    { text: '听力完整1套（计时）', time: '40min' },
+                    { text: '阅读完整1套（计时）', time: '60min' },
+                    { text: '写作Task1+Task2（计时）', time: '60min' },
+                    { text: '错题复盘总结', time: '30min' }
+                ]
+            },
+            0: { // 周日
+                name: '周日：复习总结',
+                tasks: [
+                    { text: '本周错题回顾', time: '30min' },
+                    { text: '词汇复习200个', time: '30min' },
+                    { text: '口语话题复习', time: '20min' },
+                    { text: '下周计划制定', time: '10min' }
+                ]
+            }
+        };
+        return plans[day];
+    }
+
+    // 运动计划
+    const EXERCISE_PLAN = {
+        today: getTodayExercise,
+        mon: {
+            name: '周一：有氧+核心',
+            warmup: ['动态拉伸 5分钟', '开合跳 30秒×3'],
+            main: [
+                { name: '跑步/跳绳', time: '20分钟', intensity: '中等强度', tips: '心率保持在130-150' },
+                { name: '平板支撑', time: '3组×45秒', tips: '保持身体一条直线' },
+                { name: '卷腹', time: '3组×20个', tips: '不要用手拉头' },
+                { name: '俄罗斯转体', time: '3组×20个', tips: '双脚离地' }
+            ],
+            cooldown: ['静态拉伸 5分钟']
+        },
+        wed: {
+            name: '周三：力量训练（上肢）',
+            warmup: ['肩部环绕 2分钟', '俯卧撑热身 10个'],
+            main: [
+                { name: '俯卧撑', time: '4组×15个', tips: '胸部贴地，核心收紧' },
+                { name: '哑铃推举', time: '4组×12个', tips: '没有哑铃可用水瓶' },
+                { name: '哑铃弯举', time: '3组×15个', tips: '大臂夹紧身体' },
+                { name: '三头臂屈伸', time: '3组×15个', tips: '背对支撑，手肘后折' },
+                { name: '平板支撑', time: '3组×45秒', tips: '保持身体一条直线' }
+            ],
+            cooldown: ['上肢拉伸 5分钟']
+        },
+        fri: {
+            name: '周五：有氧+下肢',
+            warmup: ['腿部动态拉伸 5分钟', '高抬腿 30秒×3'],
+            main: [
+                { name: '跑步/跳绳', time: '20分钟', intensity: '中等强度' },
+                { name: '深蹲', time: '4组×20个', tips: '膝盖不超脚尖' },
+                { name: '弓步蹲', time: '3组×15个/腿', tips: '保持平衡' },
+                { name: '臀桥', time: '3组×20个', tips: '顶峰收缩2秒' },
+                { name: '小腿提踵', time: '3组×20个', tips: '在台阶边缘做' }
+            ],
+            cooldown: ['下肢拉伸 5分钟']
+        },
+        'tue-thu': {
+            name: '周二/四：轻量恢复',
+            warmup: ['全身活动 3分钟'],
+            main: [
+                { name: '快走/慢跑', time: '20分钟', intensity: '低强度', tips: '恢复性有氧' },
+                { name: '拉伸瑜伽', time: '15分钟', tips: '重点拉伸腰背' },
+                { name: '泡沫轴放松', time: '10分钟', tips: '放松紧张肌群' }
+            ],
+            cooldown: ['深呼吸放松']
+        },
+        weekend: {
+            name: '周末：户外活动',
+            warmup: ['动态热身 5分钟'],
+            main: [
+                { name: '户外跑步', time: '30-40分钟', tips: '选择公园或绿道' },
+                { name: '或：游泳', time: '30分钟', tips: '全身运动，保护关节' },
+                { name: '或：骑行', time: '40分钟', tips: '注意安全' },
+                { name: '或：球类运动', time: '40分钟', tips: '篮球/羽毛球/网球' }
+            ],
+            cooldown: ['全身拉伸 10分钟'],
+            tips: '周末可以选择喜欢的户外运动，保持运动习惯'
+        }
+    };
+
+    // 获取今日运动
+    function getTodayExercise() {
+        const day = TODAY.getDay();
+        const dayMap = { 1: 'mon', 2: 'tue-thu', 3: 'wed', 4: 'tue-thu', 5: 'fri', 6: 'weekend', 0: 'weekend' };
+        return EXERCISE_PLAN[dayMap[day]];
+    }
+
+    // ========== 数据管理 ==========
+    let data = loadData();
+
+    function loadData() {
+        const saved = localStorage.getItem('discipline_data');
+        return saved ? JSON.parse(saved) : { checkins: {}, diaries: {}, tasks: {} };
+    }
+
+    function saveData() {
+        localStorage.setItem('discipline_data', JSON.stringify(data));
+    }
+
+    function getTodayStr() {
+        return `${TODAY.getFullYear()}-${String(TODAY.getMonth()+1).padStart(2,'0')}-${String(TODAY.getDate()).padStart(2,'0')}`;
+    }
+
+    function getStreak(habitId) {
+        let streak = 0;
+        let date = new Date(TODAY);
+        date.setDate(date.getDate() - 1);
+        while (true) {
+            const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+            if (data.checkins[dateStr]?.[habitId]) {
+                streak++;
+                date.setDate(date.getDate() - 1);
+            } else break;
+        }
+        return streak;
+    }
+
+    // ========== 渲染函数 ==========
+    function renderCheckin() {
+        const today = getTodayStr();
+        document.getElementById('today-date').textContent =
+            `${TODAY.getFullYear()}年${TODAY.getMonth()+1}月${TODAY.getDate()}日 星期${'日一二三四五六'[TODAY.getDay()]}`;
+
+        if (!data.checkins[today]) data.checkins[today] = {};
+
+        const list = document.getElementById('habit-list');
+        list.innerHTML = HABITS.map(habit => {
+            const checked = data.checkins[today][habit.id] || false;
+            const streak = getStreak(habit.id) + (checked ? 1 : 0);
+            return `
+                <div class="habit-item">
+                    <div class="habit-info">
+                        <div class="habit-name">${habit.icon} ${habit.name}</div>
+                        <div class="habit-desc">${habit.desc}</div>
+                    </div>
+                    <div class="habit-streak">
+                        <div class="streak-num">${streak}</div>
+                        <div class="streak-label">连续</div>
+                    </div>
+                    <button class="habit-check ${checked ? 'checked' : ''}" data-habit="${habit.id}">${checked ? '✓' : ''}</button>
+                </div>
+                <div class="detail-section">
+                    <button class="detail-toggle" data-target="${habit.id}-detail">查看详情 ▼</button>
+                    <div class="detail-content" id="${habit.id}-detail">
+                        ${habit.id === 'ielts' ? renderIeltsQuick() : ''}
+                        ${habit.id === 'exercise' ? renderExerciseQuick() : ''}
+                        ${habit.id === 'sleep' ? renderSleepTips() : ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        list.querySelectorAll('.habit-check').forEach(btn => {
+            btn.onclick = () => toggleHabit(btn.dataset.habit);
+        });
+        list.querySelectorAll('.detail-toggle').forEach(btn => {
+            btn.onclick = () => {
+                const content = document.getElementById(btn.dataset.target);
+                content.classList.toggle('show');
+                btn.textContent = content.classList.contains('show') ? '收起 ▲' : '查看详情 ▼';
+            };
+        });
+    }
+
+    function renderIeltsQuick() {
+        const plan = getTodayIeltsTasks();
+        const today = getTodayStr();
+        if (!data.tasks[today]) data.tasks[today] = {};
+        return `
+            <div style="margin-bottom:10px;font-weight:600">${plan.name}</div>
+            <div class="task-list">
+                ${plan.tasks.map((t, i) => {
+                    const taskId = `ielts_${today}_${i}`;
+                    const checked = data.tasks[today][taskId] || false;
+                    return `
+                        <div class="task-item">
+                            <button class="task-check ${checked ? 'checked' : ''}" data-task="${taskId}"></button>
+                            <span class="task-text ${checked ? 'done' : ''}">${t.text}</span>
+                            <span class="task-time">${t.time}</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    }
+
+    function renderExerciseQuick() {
+        const plan = getTodayExercise();
+        const today = getTodayStr();
+        if (!data.tasks[today]) data.tasks[today] = {};
+        return `
+            <div style="margin-bottom:10px;font-weight:600">${plan.name}</div>
+            <div style="font-size:0.85em;color:#aaa;margin-bottom:8px">热身：${plan.warmup.join('、')}</div>
+            <div class="task-list">
+                ${plan.main.map((t, i) => {
+                    const taskId = `exercise_${today}_${i}`;
+                    const checked = data.tasks[today][taskId] || false;
+                    return `
+                        <div class="task-item">
+                            <button class="task-check ${checked ? 'checked' : ''}" data-task="${taskId}"></button>
+                            <span class="task-text ${checked ? 'done' : ''}">${t.name} ${t.time}</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    }
+
+    function renderSleepTips() {
+        return `
+            <div style="line-height:1.6">
+                <p style="margin-bottom:8px"><strong>睡前准备：</strong></p>
+                <p>• 22:30 开始准备睡觉</p>
+                <p>• 手机放在卧室外或远离床头</p>
+                <p>• 做一些放松活动（阅读、拉伸）</p>
+                <p>• 保持卧室黑暗、安静、凉爽</p>
+                <p style="margin-top:10px"><strong>如果睡不着：</strong></p>
+                <p>• 不要看手机</p>
+                <p>• 尝试4-7-8呼吸法</p>
+                <p>• 起来做些轻松的事再回来</p>
+            </div>
+        `;
+    }
+
+    function toggleHabit(habitId) {
+        const today = getTodayStr();
+        data.checkins[today][habitId] = !data.checkins[today][habitId];
+        saveData();
+        renderCheckin();
+    }
+
+    function toggleTask(btn) {
+        const today = getTodayStr();
+        if (!data.tasks[today]) data.tasks[today] = {};
+        const taskId = btn.dataset.task;
+        data.tasks[today][taskId] = !data.tasks[today][taskId];
+        saveData();
+        // 局部刷新
+        const content = btn.closest('.detail-content');
+        if (content.id.includes('ielts')) {
+            content.innerHTML = renderIeltsQuick();
+            bindTaskEvents(content);
+        } else if (content.id.includes('exercise')) {
+            content.innerHTML = renderExerciseQuick();
+            bindTaskEvents(content);
+        }
+    }
+
+    function bindTaskEvents(container) {
+        container.querySelectorAll('.task-check').forEach(btn => {
+            btn.onclick = () => toggleTask(btn);
+        });
+    }
+
+    // 统计
+    function renderStats() {
+        let totalDays = 0, completeDays = 0, totalChecks = 0;
+        Object.values(data.checkins).forEach(checkin => {
+            const checks = Object.values(checkin).filter(v => v).length;
+            if (checks > 0) {
+                totalDays++;
+                totalChecks += checks;
+                if (checks === HABITS.length) completeDays++;
+            }
+        });
+
+        const monthStart = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+        let monthDays = 0, monthComplete = 0;
+        for (let d = new Date(monthStart); d <= TODAY; d.setDate(d.getDate() + 1)) {
+            const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            monthDays++;
+            const checks = Object.values(data.checkins[dateStr] || {}).filter(v => v).length;
+            if (checks === HABITS.length) monthComplete++;
+        }
+
+        document.getElementById('stats-grid').innerHTML = `
+            <div class="stat-card"><div class="stat-value">${totalDays}</div><div class="stat-label">打卡天数</div></div>
+            <div class="stat-card"><div class="stat-value">${completeDays}</div><div class="stat-label">全勤天数</div></div>
+            <div class="stat-card"><div class="stat-value">${monthDays > 0 ? Math.round(monthComplete/monthDays*100) : 0}%</div><div class="stat-label">本月完成率</div></div>
+            <div class="stat-card"><div class="stat-value">${totalChecks}</div><div class="stat-label">累计次数</div></div>
+        `;
+
+        renderCalendar();
+    }
+
+    function renderCalendar() {
+        const year = TODAY.getFullYear(), month = TODAY.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        let html = '';
+        for (let i = 0; i < firstDay.getDay(); i++) html += '<div class="calendar-day empty"></div>';
+        for (let d = 1; d <= lastDay.getDate(); d++) {
+            const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const checks = Object.values(data.checkins[dateStr] || {}).filter(v => v).length;
+            let cls = 'calendar-day';
+            if (d === TODAY.getDate()) cls += ' today';
+            if (checks === HABITS.length) cls += ' complete';
+            else if (checks > 0) cls += ' partial';
+            html += `<div class="${cls}">${d}</div>`;
+        }
+        document.getElementById('calendar').innerHTML = html;
+    }
+
+    // 日记
+    function renderDiary() {
+        const today = getTodayStr();
+        document.getElementById('diary-input').value = data.diaries[today] || '';
+        const entries = Object.entries(data.diaries).sort((a, b) => b[0].localeCompare(a[0]));
+        document.getElementById('diary-list').innerHTML = entries.map(([date, content]) => `
+            <div class="diary-item">
+                <div class="diary-date">${date}</div>
+                <div class="diary-content">${content.replace(/\n/g, '<br>')}</div>
+            </div>
+        `).join('');
+    }
+
+    function saveDiary() {
+        const today = getTodayStr();
+        const content = document.getElementById('diary-input').value.trim();
+        if (content) data.diaries[today] = content;
+        else delete data.diaries[today];
+        saveData();
+        alert('已保存');
+        renderDiary();
+    }
+
+    // 雅思详情
+    function renderIelts(skill) {
+        const container = document.getElementById('ielts-content');
+        const today = getTodayStr();
+        if (!data.tasks[today]) data.tasks[today] = {};
+
+        if (skill === 'today') {
+            const plan = getTodayIeltsTasks();
+            container.innerHTML = `
+                <div class="skill-section">
+                    <div class="skill-header"><span class="skill-title">${plan.name}</span></div>
+                    <div class="task-list">
+                        ${plan.tasks.map((t, i) => {
+                            const taskId = `ielts_${today}_${i}`;
+                            const checked = data.tasks[today][taskId] || false;
+                            return `
+                                <div class="task-item">
+                                    <button class="task-check ${checked ? 'checked' : ''}" data-task="${taskId}"></button>
+                                    <span class="task-text ${checked ? 'done' : ''}">${t.text}</span>
+                                    <span class="task-time">${t.time}</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        } else {
+            const content = IELTS_CONTENT[skill];
+            let html = `<p style="margin-bottom:15px;color:#aaa">${content.intro || ''}</p>`;
+
+            if (content.sections) {
+                content.sections.forEach(section => {
+                    html += `<div class="skill-section"><div class="skill-header"><span class="skill-title">${section.name}</span>`;
+                    if (section.time) html += `<span class="skill-time">${section.time}</span>`;
+                    html += '</div>';
+
+                    if (section.tips) html += `<div class="tip-box">${section.tips}</div>`;
+                    if (section.tasks) {
+                        html += '<div class="task-list">' + section.tasks.map(t => `<div class="task-item"><span class="task-text">• ${t}</span></div>`).join('') + '</div>';
+                    }
+                    if (section.types) {
+                        html += '<div style="margin-top:10px">' + section.types.map(t => `<div style="padding:8px;background:rgba(255,255,255,0.05);border-radius:6px;margin-bottom:6px"><strong>${t.name}</strong> ${t.difficulty || ''}<br><span style="color:#aaa;font-size:0.85em">${t.tips}</span></div>`).join('') + '</div>';
+                    }
+                    if (section.structure) {
+                        html += '<div style="margin-top:10px">' + section.structure.map((s, i) => `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.1)">${i+1}. ${s}</div>`).join('') + '</div>';
+                    }
+                    if (section.topics) html += `<div style="margin-top:10px;color:#aaa">话题：${section.topics.join('、')}</div>`;
+                    if (section.example) html += `<div class="tip-box" style="margin-top:10px"><strong>示例：</strong><br><pre style="white-space:pre-wrap">${section.example}</pre></div>`;
+                    if (section.list) html += '<ul style="margin-top:10px;padding-left:20px">' + section.list.map(l => `<li style="margin:5px 0">${l}</li>`).join('') + '</ul>';
+                    html += '</div>';
+                });
+            }
+
+            if (content.daily) {
+                html += `<h3>每日任务</h3><div class="task-list">${content.daily.map((t, i) => {
+                    const taskId = `${skill}_daily_${i}`;
+                    const checked = data.tasks[today][taskId] || false;
+                    return `<div class="task-item"><button class="task-check ${checked ? 'checked' : ''}" data-task="${taskId}"></button><span class="task-text ${checked ? 'done' : ''}">${t}</span></div>`;
+                }).join('')}</div>`;
+            }
+
+            if (content.tips) html += `<div class="tip-box"><strong>💡 技巧：</strong>${content.tips}</div>`;
+            if (content.resources) html += `<div style="margin-top:15px;color:#aaa">推荐资源：${content.resources.join('、')}</div>`;
+
+            container.innerHTML = html;
+        }
+
+        container.querySelectorAll('.task-check').forEach(btn => {
+            btn.onclick = () => {
+                const taskId = btn.dataset.task;
+                data.tasks[today][taskId] = !data.tasks[today][taskId];
+                saveData();
+                renderIelts(skill);
+            };
+        });
+    }
+
+    // 运动详情
+    function renderExercise(day) {
+        const container = document.getElementById('exercise-content');
+        const plan = typeof EXERCISE_PLAN[day] === 'function' ? EXERCISE_PLAN[day]() : EXERCISE_PLAN[day];
+        const today = getTodayStr();
+        if (!data.tasks[today]) data.tasks[today] = {};
+
+        let html = `
+            <div class="skill-section">
+                <div class="skill-header"><span class="skill-title">${plan.name}</span></div>
+                ${plan.warmup ? `<div style="margin:10px 0;padding:10px;background:rgba(255,255,255,0.05);border-radius:8px"><strong>热身：</strong>${plan.warmup.join('、')}</div>` : ''}
+                <div class="task-list">
+                    ${plan.main.map((t, i) => {
+                        const taskId = `exercise_${day}_${i}`;
+                        const checked = data.tasks[today][taskId] || false;
+                        return `
+                            <div class="task-item">
+                                <button class="task-check ${checked ? 'checked' : ''}" data-task="${taskId}"></button>
+                                <span class="task-text ${checked ? 'done' : ''}">${t.name} ${t.time}</span>
+                            </div>
+                            ${t.tips ? `<div style="font-size:0.8em;color:#aaa;padding-left:32px;margin-top:-5px;margin-bottom:8px">${t.tips}</div>` : ''}
+                        `;
+                    }).join('')}
+                </div>
+                ${plan.cooldown ? `<div style="margin-top:10px;padding:10px;background:rgba(255,255,255,0.05);border-radius:8px"><strong>放松：</strong>${plan.cooldown.join('、')}</div>` : ''}
+                ${plan.tips ? `<div class="tip-box">${plan.tips}</div>` : ''}
+            </div>
+        `;
+
+        container.innerHTML = html;
+        container.querySelectorAll('.task-check').forEach(btn => {
+            btn.onclick = () => {
+                const taskId = btn.dataset.task;
+                data.tasks[today][taskId] = !data.tasks[today][taskId];
+                saveData();
+                renderExercise(day);
+            };
+        });
+    }
+
+    // 标签切换
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+        ['checkin', 'stats', 'diary', 'ielts', 'exercise'].forEach(t => {
+            document.getElementById(`${t}-card`).classList.toggle('hidden', t !== tabName);
+        });
+        if (tabName === 'checkin') renderCheckin();
+        if (tabName === 'stats') renderStats();
+        if (tabName === 'diary') renderDiary();
+        if (tabName === 'ielts') renderIelts('today');
+        if (tabName === 'exercise') renderExercise('today');
+    }
+
+    // 初始化
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+    });
+    document.getElementById('save-diary-btn').addEventListener('click', saveDiary);
+
+    // 雅思子标签
+    document.querySelectorAll('#ielts-tabs .plan-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('#ielts-tabs .plan-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            renderIelts(tab.dataset.skill);
+        });
+    });
+
+    // 运动子标签
+    document.querySelectorAll('#exercise-tabs .plan-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('#exercise-tabs .plan-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            renderExercise(tab.dataset.day);
+        });
+    });
+
+    // 倒计时
+    const diff = Math.ceil((EXAM_DATE - TODAY) / (1000 * 60 * 60 * 24));
+    document.getElementById('exam-countdown').textContent = diff > 0 ? diff : 0;
+
+    renderCheckin();
+    </script>
+</body>
+</html>
